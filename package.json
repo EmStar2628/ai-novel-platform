@@ -1,0 +1,14 @@
+{
+  "name": "ai-novel-platform",
+  "version": "1.0.0",
+  "description": "AI 小說寫作平台原型",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@google/genai": "^1.52.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0"
+  }
+}

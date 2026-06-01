@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 小說寫作平台 · 多章節工作台</title>
+  <style>
+    :root {
+      --bg: #ebe8e2;
+      --panel: #ffffff;
+      --border: #ddd8d0;
+      --text: #2c2825;
+      --muted: #6b6560;
+      --accent: #3d6b5a;
+      --accent-hover: #2f5547;
+      --accent-soft: #e8f0ec;
+      --flash: #5cb87a;
+      --flash-bg: #e6f7ec;
+      --chapter-active: #eef5f1;
+      --warn-bg: #fff8e6;
+      --warn-border: #f0dfa0;
+      --warn-text: #7a5c00;
+      --danger: #9b3a3a;
+      --danger-soft: #fdf2f2;
+      --shadow: 0 2px 12px rgba(44, 40, 37, 0.07);
+      --radius: 10px;
+      --font: "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 1.5rem;
+      box-shadow: var(--shadow);
+    }
+
+    header h1 { font-size: 1.25rem; font-weight: 600; }
+    header p { font-size: 0.85rem; color: var(--muted); margin-top: 0.25rem; }
+
+    .status-banner {
+      margin-top: 0.75rem;
+      padding: 0.6rem 0.85rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      border: 1px solid var(--border);
+      background: #faf9f7;
+      color: var(--muted);
+    }
+
+    .status-banner.ok { background: var(--accent-soft); border-color: #c5ddd2; color: var(--accent); }
+    .status-banner.warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-text); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 300px 1fr 300px;
+      gap: 1rem;
+      padding: 1rem 1.5rem 1.5rem;
+      max-width: 1800px;
+      margin: 0 auto;
+      height: calc(100vh - 118px);
+      min-height: 520px;
+    }
+
+    @media (max-width: 1200px) {
+      .layout { grid-template-columns: 1fr; height: auto; min-height: calc(100vh - 118px); }
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .panel-header {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border);
+      background: #faf9f7;
+      flex-shrink: 0;
+    }
+
+    .panel-header h2 { font-size: 0.92rem; font-weight: 600; }
+    .panel-header span { display: block; font-size: 0.72rem; color: var(--muted); margin-top: 0.12rem; }
+
+    .panel-body {
+      padding: 0.85rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      overflow: auto;
+      min-height: 0;
+    }
+
+    label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 0.3rem;
+    }
+
+    input[type="text"], textarea, select {
+      width: 100%;
+      font-family: inherit;
+      font-size: 0.88rem;
+      padding: 0.55rem 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    textarea { resize: vertical; }
+
+    .btn {
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.45rem 0.75rem;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-add { background: var(--accent); color: #fff; width: 100%; }
+    .btn-add:hover { background: var(--accent-hover); }
+    .btn-continue { background: var(--accent); color: #fff; padding: 0.65rem 1.25rem; font-size: 0.88rem; white-space: nowrap; }
+    .btn-continue:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-continue:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-sm { font-size: 0.72rem; padding: 0.28rem 0.5rem; }
+    .btn-edit { background: #f5f3ef; color: var(--text); border: 1px solid var(--border); }
+    .btn-save { background: var(--accent); color: #fff; }
+    .btn-cancel { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .btn-delete { background: transparent; color: var(--danger); border: 1px solid #e8c4c4; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); width: 100%; }
+    .btn-outline:hover { background: #faf9f7; border-color: var(--accent); color: var(--accent); }
+    .btn-import { background: var(--accent-soft); color: var(--accent); border: 1px solid #c5ddd2; width: 100%; }
+
+    /* Wiki */
+    .wiki-tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; flex-shrink: 0; }
+
+    .wiki-tab {
+      font-family: inherit;
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 0.3rem 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: #faf9f7;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .wiki-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .add-form {
+      padding: 0.75rem;
+      background: #faf9f7;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    .add-form-title { font-size: 0.78rem; font-weight: 600; color: var(--accent); }
+
+    .cards-list { display: flex; flex-direction: column; gap: 0.5rem; overflow-y: auto; flex: 1; min-height: 80px; }
+
+    .cards-empty, .chapters-empty {
+      padding: 1rem 0.6rem;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      background: #faf9f7;
+    }
+
+    .wiki-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem;
+      background: #fff;
+    }
+
+    .wiki-card.enabled { border-color: #b8d4c8; box-shadow: 0 0 0 1px var(--accent-soft); }
+
+    .wiki-card.trigger-flash { animation: triggerGlow 1.2s ease-out 2; }
+
+    @keyframes triggerGlow {
+      0%, 100% { box-shadow: 0 0 0 1px var(--accent-soft); }
+      50% { box-shadow: 0 0 0 3px var(--flash), 0 0 14px rgba(92, 184, 122, 0.4); background: var(--flash-bg); }
+    }
+
+    .wiki-card-head { display: flex; gap: 0.4rem; margin-bottom: 0.35rem; }
+    .wiki-card-head input { width: 1rem; height: 1rem; accent-color: var(--accent); margin-top: 0.1rem; flex-shrink: 0; }
+    .wiki-card-title { font-size: 0.84rem; font-weight: 600; word-break: break-word; }
+    .type-tag { font-size: 0.65rem; font-weight: 600; padding: 0.12rem 0.4rem; border-radius: 4px; display: inline-block; margin-bottom: 0.3rem; }
+    .type-character { background: #e8eef8; color: #3a5080; }
+    .type-world { background: #e8f0ec; color: #3d6b5a; }
+    .type-item { background: #f5ede8; color: #8a5a30; }
+    .type-plot { background: #f0e8f5; color: #6a4080; }
+    .wiki-card-content { font-size: 0.76rem; color: var(--muted); line-height: 1.5; max-height: 4.5em; overflow: hidden; white-space: pre-wrap; }
+    .wiki-card-actions, .edit-actions { display: flex; gap: 0.3rem; justify-content: flex-end; margin-top: 0.4rem; }
+    .wiki-card-editing { display: flex; flex-direction: column; gap: 0.45rem; }
+
+    /* 中欄：章節 + 編輯器 */
+    .workspace-panel .panel-body { padding: 0; overflow: hidden; }
+
+    .workspace-inner {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .chapter-sidebar {
+      width: 200px;
+      flex-shrink: 0;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      background: #faf9f7;
+      min-height: 0;
+    }
+
+    .chapter-sidebar-head {
+      padding: 0.75rem;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .chapter-sidebar-head h3 { font-size: 0.82rem; font-weight: 600; margin-bottom: 0.5rem; }
+
+    .chapter-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      min-height: 0;
+    }
+
+    .chapter-btn {
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-align: left;
+      padding: 0.55rem 0.65rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35rem;
+    }
+
+    .chapter-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .chapter-btn.active { background: var(--chapter-active); border-color: var(--accent); color: var(--accent); }
+
+    .chapter-btn-meta { font-size: 0.65rem; font-weight: 500; color: var(--muted); flex-shrink: 0; }
+
+    .chapter-btn-del {
+      font-size: 0.65rem;
+      color: var(--danger);
+      border: none;
+      background: none;
+      cursor: pointer;
+      padding: 0 0.2rem;
+      opacity: 0.6;
+    }
+
+    .chapter-btn-del:hover { opacity: 1; }
+
+    .chapter-backup {
+      padding: 0.65rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      flex-shrink: 0;
+    }
+
+    .chapter-backup-title { font-size: 0.7rem; font-weight: 600; color: var(--muted); margin-bottom: 0.15rem; }
+
+    .editor-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 0.85rem;
+      gap: 0.6rem;
+      min-width: 0;
+      min-height: 0;
+      overflow: auto;
+    }
+
+    .chapter-title-bar {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    #novel-body {
+      flex: 1;
+      min-height: 200px;
+      line-height: 1.85;
+      font-size: 0.95rem;
+    }
+
+    .summary-field textarea {
+      min-height: 56px;
+      font-size: 0.84rem;
+      line-height: 1.5;
+    }
+
+    .trigger-hint {
+      font-size: 0.7rem;
+      color: var(--flash);
+      font-weight: 600;
+      opacity: 0;
+      transition: opacity 0.2s;
+      flex-shrink: 0;
+    }
+
+    .trigger-hint.visible { opacity: 1; }
+
+    .guidance-field input { margin-top: 0.25rem; }
+
+    .editor-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-shrink: 0;
+      padding-top: 0.35rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .word-count { font-size: 0.76rem; color: var(--muted); }
+
+    .ai-output {
+      flex: 1;
+      min-height: 200px;
+      padding: 0.85rem;
+      background: #faf9f7;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.92rem;
+      line-height: 1.85;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+
+    .ai-output.empty { color: var(--muted); font-style: italic; }
+    .ai-output.error { color: var(--danger); background: var(--danger-soft); font-style: normal; }
+    .ai-output.loading { color: var(--muted); font-style: italic; }
+
+    .ai-output .badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 0.18rem 0.45rem;
+      border-radius: 4px;
+      margin-bottom: 0.6rem;
+    }
+
+    .ai-meta {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 0.6rem;
+      padding-top: 0.6rem;
+      border-top: 1px dashed var(--border);
+    }
+
+    #import-file { display: none; }
+
+    @media (max-width: 1200px) {
+      .workspace-inner { flex-direction: column; }
+      .chapter-sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); max-height: 220px; }
+      .chapter-list { flex-direction: row; flex-wrap: wrap; }
+      .chapter-btn { flex: 1 1 auto; min-width: 120px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>AI 小說寫作平台 · 多章節工作台</h1>
+    <p>Wiki 知識庫 · 章節摘要前情提要 · Chrome 內建 AI · 全書備份</p>
+    <div class="status-banner" id="ai-status">正在檢查瀏覽器 AI 支援…</div>
+  </header>
+
+  <main class="layout">
+    <!-- Wiki -->
+    <section class="panel" aria-label="Wiki 知識庫">
+      <div class="panel-header">
+        <h2>Wiki 知識庫</h2>
+        <span>Trigger Token 自動勾選</span>
+      </div>
+      <div class="panel-body">
+        <div class="wiki-tabs" id="wiki-tabs"></div>
+        <div class="add-form">
+          <div class="add-form-title">＋ 新增 Wiki 卡片</div>
+          <div>
+            <label for="new-card-title">標題</label>
+            <input type="text" id="new-card-title" placeholder="Trigger Token" />
+          </div>
+          <div>
+            <label for="new-card-content">內容</label>
+            <textarea id="new-card-content" rows="2"></textarea>
+          </div>
+          <div>
+            <label for="new-card-type">類型</label>
+            <select id="new-card-type"></select>
+          </div>
+          <button type="button" class="btn btn-add" id="btn-add-card">新增卡片</button>
+        </div>
+        <div style="font-size:0.72rem;color:var(--muted)" id="cards-count">0 張 · 0 已勾選</div>
+        <div class="cards-list" id="cards-list">
+          <div class="cards-empty" id="cards-empty">尚無 Wiki 卡片</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 工作台 -->
+    <section class="panel workspace-panel" aria-label="章節工作台">
+      <div class="panel-header">
+        <h2>章節工作台</h2>
+        <span>切換章節 · 摘要繼承長篇記憶</span>
+      </div>
+      <div class="panel-body">
+        <div class="workspace-inner">
+          <aside class="chapter-sidebar" aria-label="章節管理">
+            <div class="chapter-sidebar-head">
+              <h3>📚 章節管理</h3>
+              <button type="button" class="btn btn-add" id="btn-add-chapter">➕ 新增章節</button>
+            </div>
+            <div class="chapter-list" id="chapter-list"></div>
+            <div class="chapter-backup">
+              <div class="chapter-backup-title">全書資料備份</div>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-export-txt">📥 匯出全書 TXT</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-export-json">💾 備份全書 JSON</button>
+              <button type="button" class="btn btn-import btn-sm" id="btn-import-json">📂 匯入備份</button>
+              <input type="file" id="import-file" accept=".json,application/json" />
+            </div>
+          </aside>
+
+          <div class="editor-main">
+            <div class="chapter-title-bar" id="chapter-title-bar">第一章</div>
+            <textarea id="novel-body" placeholder="撰寫本章正文…"></textarea>
+            <p class="trigger-hint" id="trigger-hint">⚡ 偵測到關鍵字，已自動勾選 Wiki 卡片</p>
+
+            <div class="summary-field">
+              <label for="chapter-summary">📌 本章摘要（選填，供後續章節繼承記憶）</label>
+              <textarea id="chapter-summary" rows="2" placeholder="簡述本章發生的關鍵事件、角色狀態變化…後續章節 AI 會讀取此前所有摘要作為前情提要。"></textarea>
+            </div>
+
+            <div class="guidance-field">
+              <label for="continue-guidance">✍️ 續寫引導（例如：寫出戰鬥場景、下一秒誰推門進來…）</label>
+              <input type="text" id="continue-guidance" placeholder="留空則自由接續" />
+            </div>
+
+            <div class="editor-toolbar">
+              <span class="word-count" id="word-count">0 字</span>
+              <button type="button" class="btn btn-continue" id="btn-continue">請 AI 續寫</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI -->
+    <section class="panel" aria-label="AI 續寫">
+      <div class="panel-header">
+        <h2>AI 續寫</h2>
+        <span>Gemini Nano 本機生成</span>
+      </div>
+      <div class="panel-body">
+        <div class="ai-output empty" id="ai-output" role="status">尚無續寫結果。</div>
+        <p class="ai-meta" id="ai-meta"></p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var STORAGE_KEY = "ai-novel-platform-v3";
+      var LEGACY_KEYS = ["ai-novel-platform-v2", "ai-novel-platform-cards"];
+      var MAX_INPUT_CHARS = 1500;
+      var SAVE_DEBOUNCE_MS = 400;
+      var TRIGGER_HINT_MS = 2500;
+      var BACKUP_VERSION = 3;
+
+      var CARD_TYPES = {
+        character: { label: "👤 人物卡", css: "type-character" },
+        world: { label: "🌐 世界觀與規則", css: "type-world" },
+        item: { label: "🃏 道具與卡牌", css: "type-item" },
+        plot: { label: "📌 劇情大綱", css: "type-plot" },
+      };
+
+      var WIKI_TABS = [
+        { id: "all", label: "全部" },
+        { id: "character", label: "👤" },
+        { id: "world", label: "🌐" },
+        { id: "item", label: "🃏" },
+        { id: "plot", label: "📌" },
+      ];
+
+      var state = {
+        cards: [],
+        chapters: [],
+        currentChapterId: null,
+        activeWikiTab: "all",
+        continueGuidance: "",
+        editingCardId: null,
+      };
+
+      var saveTimer = null;
+      var triggerHintTimer = null;
+
+      var wikiTabs = document.getElementById("wiki-tabs");
+      var newCardTitle = document.getElementById("new-card-title");
+      var newCardContent = document.getElementById("new-card-content");
+      var newCardType = document.getElementById("new-card-type");
+      var btnAddCard = document.getElementById("btn-add-card");
+      var cardsList = document.getElementById("cards-list");
+      var cardsEmpty = document.getElementById("cards-empty");
+      var cardsCount = document.getElementById("cards-count");
+      var chapterList = document.getElementById("chapter-list");
+      var btnAddChapter = document.getElementById("btn-add-chapter");
+      var chapterTitleBar = document.getElementById("chapter-title-bar");
+      var novelBody = document.getElementById("novel-body");
+      var chapterSummary = document.getElementById("chapter-summary");
+      var continueGuidance = document.getElementById("continue-guidance");
+      var triggerHint = document.getElementById("trigger-hint");
+      var wordCount = document.getElementById("word-count");
+      var btnContinue = document.getElementById("btn-continue");
+      var btnExportTxt = document.getElementById("btn-export-txt");
+      var btnExportJson = document.getElementById("btn-export-json");
+      var btnImportJson = document.getElementById("btn-import-json");
+      var importFile = document.getElementById("import-file");
+      var aiOutput = document.getElementById("ai-output");
+      var aiMeta = document.getElementById("ai-meta");
+      var aiStatus = document.getElementById("ai-status");
+
+      function uid(prefix) {
+        return prefix + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+      }
+
+      function chapterDisplayName(index) {
+        return "第" + (index + 1) + "章";
+      }
+
+      function getCurrentChapter() {
+        return state.chapters.find(function (c) { return c.id === state.currentChapterId; }) || null;
+      }
+
+      function getCurrentChapterIndex() {
+        return state.chapters.findIndex(function (c) { return c.id === state.currentChapterId; });
+      }
+
+      function createDefaultChapter(index) {
+        return {
+          id: uid("ch"),
+          title: chapterDisplayName(index),
+          body: "",
+          summary: "",
+        };
+      }
+
+      function ensureAtLeastOneChapter() {
+        if (state.chapters.length === 0) {
+          var ch = createDefaultChapter(0);
+          state.chapters.push(ch);
+          state.currentChapterId = ch.id;
+        }
+        if (!state.currentChapterId && state.chapters.length) {
+          state.currentChapterId = state.chapters[0].id;
+        }
+      }
+
+      function syncEditorToCurrentChapter() {
+        var ch = getCurrentChapter();
+        if (!ch) return;
+        ch.body = novelBody.value;
+        ch.summary = chapterSummary.value;
+      }
+
+      function loadChapterToEditor(chapterId) {
+        syncEditorToCurrentChapter();
+        state.currentChapterId = chapterId;
+        var ch = getCurrentChapter();
+        if (!ch) return;
+        chapterTitleBar.textContent = ch.title;
+        novelBody.value = ch.body || "";
+        chapterSummary.value = ch.summary || "";
+        continueGuidance.value = state.continueGuidance || "";
+        updateWordCount();
+        scanTriggerTokens(novelBody.value);
+        renderChapters();
+        debouncedSave();
+      }
+
+      function serializeState() {
+        syncEditorToCurrentChapter();
+        return {
+          version: BACKUP_VERSION,
+          savedAt: new Date().toISOString(),
+          cards: state.cards,
+          chapters: state.chapters,
+          currentChapterId: state.currentChapterId,
+          activeWikiTab: state.activeWikiTab,
+          continueGuidance: continueGuidance.value,
+        };
+      }
+
+      function applyState(data) {
+        if (!data || typeof data !== "object") return false;
+
+        if (Array.isArray(data.cards)) {
+          state.cards = data.cards
+            .filter(function (c) { return c && c.id; })
+            .map(function (c) {
+              return {
+                id: c.id,
+                title: String(c.title || ""),
+                content: String(c.content || ""),
+                type: CARD_TYPES[c.type] ? c.type : "world",
+                enabled: c.enabled !== false,
+              };
+            });
+        }
+
+        if (Array.isArray(data.chapters) && data.chapters.length) {
+          state.chapters = data.chapters.map(function (ch, i) {
+            return {
+              id: ch.id || uid("ch"),
+              title: String(ch.title || chapterDisplayName(i)),
+              body: String(ch.body || ""),
+              summary: String(ch.summary || ""),
+            };
+          });
+          state.currentChapterId = data.currentChapterId || state.chapters[0].id;
+        }
+
+        if (data.activeWikiTab) state.activeWikiTab = data.activeWikiTab;
+        state.continueGuidance = String(data.continueGuidance || "");
+        state.editingCardId = null;
+        ensureAtLeastOneChapter();
+        return true;
+      }
+
+      function persistState() {
+        try {
+          syncEditorToCurrentChapter();
+          state.continueGuidance = continueGuidance.value;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(serializeState()));
+        } catch (err) {
+          console.warn("LocalStorage 寫入失敗：", err);
+        }
+      }
+
+      function debouncedSave() {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(persistState, SAVE_DEBOUNCE_MS);
+      }
+
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            applyState(JSON.parse(raw));
+            loadChapterToEditor(state.currentChapterId);
+            return;
+          }
+
+          for (var i = 0; i < LEGACY_KEYS.length; i++) {
+            var legacyRaw = localStorage.getItem(LEGACY_KEYS[i]);
+            if (!legacyRaw) continue;
+            var legacy = JSON.parse(legacyRaw);
+            state.cards = [];
+            state.chapters = [];
+            applyState({
+              cards: legacy.cards || [],
+              chapters: [{
+                id: uid("ch"),
+                title: "第一章",
+                body: legacy.novelBody || "",
+                summary: "",
+              }],
+              currentChapterId: null,
+              activeWikiTab: legacy.activeTab || "all",
+              continueGuidance: legacy.continueGuidance || "",
+            });
+            state.currentChapterId = state.chapters[0].id;
+            loadChapterToEditor(state.currentChapterId);
+            persistState();
+            return;
+          }
+
+          ensureAtLeastOneChapter();
+          loadChapterToEditor(state.currentChapterId);
+        } catch (err) {
+          console.warn("讀取失敗：", err);
+          ensureAtLeastOneChapter();
+          loadChapterToEditor(state.currentChapterId);
+        }
+      }
+
+      function getEnabledCards() {
+        return state.cards.filter(function (c) {
+          return c.enabled && (c.title.trim() || c.content.trim());
+        });
+      }
+
+      function getFilteredCards() {
+        if (state.activeWikiTab === "all") return state.cards;
+        return state.cards.filter(function (c) { return c.type === state.activeWikiTab; });
+      }
+
+      function getPreviousSummaries(currentIndex) {
+        var items = [];
+        for (var i = 0; i < currentIndex; i++) {
+          var s = (state.chapters[i].summary || "").trim();
+          if (s) {
+            items.push({
+              title: state.chapters[i].title,
+              summary: s,
+            });
+          }
+        }
+        return items;
+      }
+
+      function renderChapters() {
+        chapterList.innerHTML = "";
+        if (!state.chapters.length) {
+          var empty = document.createElement("div");
+          empty.className = "chapters-empty";
+          empty.textContent = "尚無章節";
+          chapterList.appendChild(empty);
+          return;
+        }
+
+        state.chapters.forEach(function (ch, index) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chapter-btn" + (ch.id === state.currentChapterId ? " active" : "");
+          btn.dataset.id = ch.id;
+
+          var label = document.createElement("span");
+          label.textContent = ch.title;
+
+          var meta = document.createElement("span");
+          meta.className = "chapter-btn-meta";
+          var chars = (ch.body || "").replace(/\s/g, "").length;
+          meta.textContent = chars > 0 ? chars + "字" : "空";
+
+          var del = document.createElement("button");
+          del.type = "button";
+          del.className = "chapter-btn-del";
+          del.textContent = "×";
+          del.title = "刪除章節";
+          del.addEventListener("click", function (e) {
+            e.stopPropagation();
+            if (state.chapters.length <= 1) {
+              alert("至少保留一個章節。");
+              return;
+            }
+            if (!confirm("確定刪除「" + ch.title + "」？")) return;
+            state.chapters.splice(index, 1);
+            state.chapters.forEach(function (c, i) {
+              c.title = chapterDisplayName(i);
+            });
+            if (state.currentChapterId === ch.id) {
+              state.currentChapterId = state.chapters[Math.max(0, index - 1)].id;
+            }
+            loadChapterToEditor(state.currentChapterId);
+            persistState();
+            renderChapters();
+          });
+
+          btn.appendChild(label);
+          btn.appendChild(meta);
+          btn.appendChild(del);
+
+          btn.addEventListener("click", function () {
+            if (ch.id !== state.currentChapterId) loadChapterToEditor(ch.id);
+          });
+
+          chapterList.appendChild(btn);
+        });
+      }
+
+      function addChapter() {
+        syncEditorToCurrentChapter();
+        var ch = createDefaultChapter(state.chapters.length);
+        state.chapters.push(ch);
+        loadChapterToEditor(ch.id);
+        persistState();
+      }
+
+      function downloadFile(filename, content, mime) {
+        var blob = new Blob([content], { type: mime });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      function exportTxt() {
+        syncEditorToCurrentChapter();
+        var lines = [];
+        state.chapters.forEach(function (ch, i) {
+          lines.push("=".repeat(40));
+          lines.push(ch.title);
+          lines.push("=".repeat(40));
+          lines.push("");
+          lines.push((ch.body || "").trim() || "（本章尚無正文）");
+          lines.push("");
+          lines.push("");
+        });
+        downloadFile("全書匯出.txt", lines.join("\n"), "text/plain;charset=utf-8");
+      }
+
+      function exportJson() {
+        var data = serializeState();
+        downloadFile(
+          "小說備份_" + new Date().toISOString().slice(0, 10) + ".json",
+          JSON.stringify(data, null, 2),
+          "application/json;charset=utf-8"
+        );
+      }
+
+      function importJson(file) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var data = JSON.parse(reader.result);
+            if (!applyState(data)) throw new Error("格式無效");
+            loadChapterToEditor(state.currentChapterId);
+            renderWikiTabs();
+            renderCards();
+            renderChapters();
+            persistState();
+            alert("備份匯入成功！");
+          } catch (err) {
+            alert("匯入失敗：" + err.message);
+          }
+        };
+        reader.readAsText(file, "UTF-8");
+      }
+
+      function initTypeSelect() {
+        newCardType.innerHTML = "";
+        Object.keys(CARD_TYPES).forEach(function (key) {
+          var opt = document.createElement("option");
+          opt.value = key;
+          opt.textContent = CARD_TYPES[key].label;
+          newCardType.appendChild(opt);
+        });
+      }
+
+      function renderWikiTabs() {
+        wikiTabs.innerHTML = "";
+        WIKI_TABS.forEach(function (tab) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "wiki-tab" + (state.activeWikiTab === tab.id ? " active" : "");
+          btn.textContent = tab.label;
+          btn.addEventListener("click", function () {
+            state.activeWikiTab = tab.id;
+            debouncedSave();
+            renderWikiTabs();
+            renderCards();
+          });
+          wikiTabs.appendChild(btn);
+        });
+      }
+
+      function escapeHtml(t) {
+        return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      function escapeAttr(t) {
+        return escapeHtml(t).replace(/"/g, "&quot;");
+      }
+
+      function showTriggerHint() {
+        triggerHint.classList.add("visible");
+        clearTimeout(triggerHintTimer);
+        triggerHintTimer = setTimeout(function () { triggerHint.classList.remove("visible"); }, TRIGGER_HINT_MS);
+      }
+
+      function flashCard(id) {
+        var el = cardsList.querySelector('[data-id="' + id + '"]');
+        if (!el) return;
+        el.classList.remove("trigger-flash");
+        void el.offsetWidth;
+        el.classList.add("trigger-flash");
+      }
+
+      function scanTriggerTokens(text) {
+        var any = false;
+        state.cards
+          .map(function (c) { return { id: c.id, title: c.title.trim() }; })
+          .filter(function (t) { return t.title.length >= 2; })
+          .sort(function (a, b) { return b.title.length - a.title.length; })
+          .forEach(function (item) {
+            if (text.indexOf(item.title) === -1) return;
+            var card = state.cards.find(function (c) { return c.id === item.id; });
+            if (card && !card.enabled) {
+              card.enabled = true;
+              any = true;
+              flashCard(item.id);
+            }
+          });
+        if (any) {
+          showTriggerHint();
+          debouncedSave();
+          renderCards();
+        }
+      }
+
+      function renderCards() {
+        cardsList.querySelectorAll(".wiki-card").forEach(function (el) { el.remove(); });
+        var filtered = getFilteredCards();
+        cardsEmpty.style.display = filtered.length ? "none" : "";
+        cardsEmpty.textContent = state.cards.length ? "此分類無卡片" : "尚無 Wiki 卡片";
+
+        filtered.forEach(function (card) {
+          cardsList.appendChild(
+            state.editingCardId === card.id ? buildCardEdit(card) : buildCardView(card)
+          );
+        });
+
+        var en = getEnabledCards().length;
+        cardsCount.textContent = state.cards.length + " 張 · " + en + " 已勾選";
+      }
+
+      function buildCardView(card) {
+        var el = document.createElement("article");
+        el.className = "wiki-card" + (card.enabled ? " enabled" : "");
+        el.dataset.id = card.id;
+
+        var head = document.createElement("div");
+        head.className = "wiki-card-head";
+        var cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = card.enabled;
+        cb.addEventListener("change", function () {
+          card.enabled = cb.checked;
+          el.classList.toggle("enabled", card.enabled);
+          debouncedSave();
+          renderCards();
+        });
+        var title = document.createElement("div");
+        title.className = "wiki-card-title";
+        title.textContent = card.title.trim() || "（無標題）";
+        head.appendChild(cb);
+        head.appendChild(title);
+
+        var tag = document.createElement("span");
+        var ti = CARD_TYPES[card.type] || CARD_TYPES.world;
+        tag.className = "type-tag " + ti.css;
+        tag.textContent = ti.label;
+
+        var content = document.createElement("div");
+        content.className = "wiki-card-content";
+        content.textContent = card.content.trim() || "（無內容）";
+
+        var actions = document.createElement("div");
+        actions.className = "wiki-card-actions";
+
+        var editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "btn btn-sm btn-edit";
+        editBtn.textContent = "✏️ 編輯";
+        editBtn.addEventListener("click", function () {
+          state.editingCardId = card.id;
+          renderCards();
+        });
+
+        var delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn-sm btn-delete";
+        delBtn.textContent = "刪除";
+        delBtn.addEventListener("click", function () {
+          if (!confirm("刪除此卡片？")) return;
+          state.cards = state.cards.filter(function (c) { return c.id !== card.id; });
+          debouncedSave();
+          renderCards();
+        });
+
+        actions.appendChild(editBtn);
+        actions.appendChild(delBtn);
+        el.appendChild(head);
+        el.appendChild(tag);
+        el.appendChild(content);
+        el.appendChild(actions);
+        return el;
+      }
+
+      function buildCardEdit(card) {
+        var el = document.createElement("article");
+        el.className = "wiki-card";
+        el.dataset.id = card.id;
+        var form = document.createElement("div");
+        form.className = "wiki-card-editing";
+        form.innerHTML =
+          '<div><label>標題</label><input type="text" class="edit-title" value="' +
+          escapeAttr(card.title) +
+          '"/></div>' +
+          '<div><label>類型</label><select class="edit-type"></select></div>' +
+          '<div><label>內容</label><textarea class="edit-content" rows="3">' +
+          escapeHtml(card.content) +
+          "</textarea></div>";
+
+        var sel = form.querySelector(".edit-type");
+        Object.keys(CARD_TYPES).forEach(function (k) {
+          var o = document.createElement("option");
+          o.value = k;
+          o.textContent = CARD_TYPES[k].label;
+          if (card.type === k) o.selected = true;
+          sel.appendChild(o);
+        });
+
+        var actions = document.createElement("div");
+        actions.className = "edit-actions";
+        var save = document.createElement("button");
+        save.type = "button";
+        save.className = "btn btn-sm btn-save";
+        save.textContent = "儲存";
+        save.addEventListener("click", function () {
+          card.title = form.querySelector(".edit-title").value.trim();
+          card.content = form.querySelector(".edit-content").value.trim();
+          card.type = form.querySelector(".edit-type").value;
+          state.editingCardId = null;
+          debouncedSave();
+          renderCards();
+          scanTriggerTokens(novelBody.value);
+        });
+        var cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.className = "btn btn-sm btn-cancel";
+        cancel.textContent = "取消";
+        cancel.addEventListener("click", function () {
+          state.editingCardId = null;
+          renderCards();
+        });
+        actions.appendChild(save);
+        actions.appendChild(cancel);
+        form.appendChild(actions);
+        el.appendChild(form);
+        return el;
+      }
+
+      function addCard() {
+        var title = newCardTitle.value.trim();
+        var content = newCardContent.value.trim();
+        if (!title && !content) return;
+        state.cards.unshift({
+          id: uid("wiki"),
+          title: title,
+          content: content,
+          type: newCardType.value,
+          enabled: true,
+        });
+        newCardTitle.value = "";
+        newCardContent.value = "";
+        debouncedSave();
+        renderCards();
+        scanTriggerTokens(novelBody.value);
+      }
+
+      function getLanguageModelAPI() {
+        if (window.ai && window.ai.languageModel) return window.ai.languageModel;
+        if (typeof LanguageModel !== "undefined") return LanguageModel;
+        return null;
+      }
+
+      function buildSystemInstruction(cards) {
+        var s =
+          "你是一位專業長篇小說家助手。\n\n" +
+          "【世界觀邊界 — Wiki 設定卡】\n" +
+          "以下為創作者啟用的設定，不可違背：\n" +
+          "- 只輸出續寫正文，繁體中文，不加標題或 meta\n" +
+          "- 不重複原文\n";
+
+        if (!cards.length) {
+          s += "\n（無額外 Wiki 設定卡）";
+          return s;
+        }
+
+        s += "\n=== Wiki 設定（" + cards.length + " 張）===\n";
+        cards.forEach(function (c, i) {
+          var ti = CARD_TYPES[c.type] || CARD_TYPES.world;
+          s +=
+            "\n[" +
+            (i + 1) +
+            "] " +
+            ti.label +
+            "｜" +
+            (c.title.trim() || "未命名") +
+            "\n" +
+            (c.content.trim() || "（無內容）") +
+            "\n";
+        });
+        s += "=== Wiki 結束 ===";
+        return s;
+      }
+
+      function truncateBody(text) {
+        var t = text.trim();
+        if (t.length <= MAX_INPUT_CHARS) return { text: t, truncated: false };
+        return { text: t.slice(-MAX_INPUT_CHARS), truncated: true };
+      }
+
+      function buildUserPrompt(bodyText, truncated, prevSummaries, guidance) {
+        var parts = [];
+
+        if (prevSummaries.length) {
+          parts.push("【第一部分：前情提要（歷史章節摘要）】");
+          parts.push("以下是當前章節「之前」各章的摘要，請作為長篇記憶參考：");
+          parts.push("");
+          prevSummaries.forEach(function (item) {
+            parts.push("▸ " + item.title + "：" + item.summary);
+          });
+          parts.push("");
+        } else {
+          parts.push("【第一部分：前情提要】");
+          parts.push("（此前章節尚無摘要，請依正文與 Wiki 設定續寫。）");
+          parts.push("");
+        }
+
+        parts.push("【第二部分：當前章節正文脈絡】");
+        if (truncated) parts.push("（以下僅為本章最近段落，前文已省略）");
+        parts.push("");
+        parts.push(bodyText);
+        parts.push("");
+        parts.push("【第三部分：續寫任務】");
+        parts.push("請接續上述正文，自然續寫約 300～400 字。");
+        parts.push("必須遵守 System 中的 Wiki 邊界，並參考前情提要。");
+
+        var g = guidance.trim();
+        if (g) {
+          parts.push("");
+          parts.push("【第四部分：續寫引導指令 — 最高優先】");
+          parts.push("創作者明確要求：");
+          parts.push("");
+          parts.push(">>> " + g + " <<<");
+          parts.push("");
+          parts.push("請強烈優先依照此引導方向撰寫。");
+        }
+
+        return parts.join("\n");
+      }
+
+      function countChars(t) {
+        return t.replace(/\s/g, "").length;
+      }
+
+      function updateWordCount() {
+        wordCount.textContent = countChars(novelBody.value) + " 字";
+      }
+
+      function setAiOutput(st, text) {
+        aiOutput.classList.remove("empty", "error", "loading");
+        if (st) aiOutput.classList.add(st);
+        aiOutput.textContent = text;
+      }
+
+      function showAiResult(text, badge) {
+        aiOutput.classList.remove("empty", "error", "loading");
+        aiOutput.innerHTML = '<span class="badge">' + badge + "</span>\n" + escapeHtml(text);
+      }
+
+      function setStatusBanner(type, msg) {
+        aiStatus.className = "status-banner" + (type ? " " + type : "");
+        aiStatus.textContent = msg;
+      }
+
+      async function checkBrowserAI() {
+        var lm = getLanguageModelAPI();
+        if (!lm) {
+          setStatusBanner("warn", "未偵測到 Chrome 內建 AI（Chrome 138+ + Prompt API）。");
+          return;
+        }
+        try {
+          var av = await lm.availability();
+          if (av === "available") setStatusBanner("ok", "Chrome 內建 AI 已就緒 · 多章節記憶調度已啟用。");
+          else if (av === "downloadable" || av === "downloading") setStatusBanner("warn", "AI 模型尚未下載，首次續寫時會下載。");
+          else setStatusBanner("warn", "AI 不可用（" + av + "）。");
+        } catch (e) {
+          setStatusBanner("warn", "AI 狀態檢查失敗：" + e.message);
+        }
+      }
+
+      async function requestAiContinue() {
+        var lm = getLanguageModelAPI();
+        if (!lm) {
+          setAiOutput("error", "不支援 Chrome 內建 AI。");
+          return;
+        }
+
+        syncEditorToCurrentChapter();
+        var ch = getCurrentChapter();
+        if (!ch || !ch.body.trim()) {
+          setAiOutput("error", "請先輸入本章正文。");
+          aiMeta.textContent = "";
+          return;
+        }
+
+        scanTriggerTokens(ch.body);
+        var idx = getCurrentChapterIndex();
+        var prevSummaries = getPreviousSummaries(idx);
+        var truncated = truncateBody(ch.body);
+        var guidance = continueGuidance.value;
+        state.continueGuidance = guidance;
+
+        var systemInstruction = buildSystemInstruction(getEnabledCards());
+        var userPrompt = buildUserPrompt(
+          truncated.text,
+          truncated.truncated,
+          prevSummaries,
+          guidance
+        );
+
+        var sessionOptions = {
+          initialPrompts: [{ role: "system", content: systemInstruction }],
+          monitor: function (m) {
+            m.addEventListener("downloadprogress", function (e) {
+              setAiOutput("loading", "模型下載 " + Math.round((e.loaded || 0) * 100) + "%…");
+            });
+          },
+        };
+
+        setAiOutput("loading", "AI 準備中…");
+        aiMeta.textContent = "";
+        persistState();
+
+        var session = null;
+        try {
+          if ((await lm.availability(sessionOptions)) === "unavailable") {
+            throw new Error("Chrome 內建 AI 不可用。");
+          }
+          session = await lm.create(sessionOptions);
+          setAiOutput("loading", "AI 續寫中…");
+
+          var full = "";
+          for await (var chunk of session.promptStreaming(userPrompt)) {
+            full += chunk;
+            showAiResult(full, "Chrome 內建 AI");
+          }
+          if (!full.trim()) throw new Error("AI 未回傳內容。");
+
+          showAiResult(full.trim(), "Chrome 內建 AI");
+
+          var meta =
+            new Date().toLocaleString("zh-TW") +
+            " · " +
+            ch.title +
+            " · Wiki " +
+            getEnabledCards().length +
+            " 張 · 前情 " +
+            prevSummaries.length +
+            " 則摘要";
+          if (guidance.trim()) meta += " · 含引導";
+          if (truncated.truncated) meta += " · 正文截取 " + MAX_INPUT_CHARS + " 字";
+          aiMeta.textContent = meta;
+        } catch (err) {
+          setAiOutput("error", "續寫失敗：" + err.message);
+        } finally {
+          if (session) session.destroy();
+        }
+      }
+
+      btnAddCard.addEventListener("click", addCard);
+      btnAddChapter.addEventListener("click", addChapter);
+      btnExportTxt.addEventListener("click", exportTxt);
+      btnExportJson.addEventListener("click", exportJson);
+      btnImportJson.addEventListener("click", function () { importFile.click(); });
+      importFile.addEventListener("change", function () {
+        if (importFile.files[0]) importJson(importFile.files[0]);
+        importFile.value = "";
+      });
+
+      novelBody.addEventListener("input", function () {
+        updateWordCount();
+        scanTriggerTokens(novelBody.value);
+        debouncedSave();
+        renderChapters();
+      });
+
+      chapterSummary.addEventListener("input", debouncedSave);
+      continueGuidance.addEventListener("input", debouncedSave);
+
+      btnContinue.addEventListener("click", async function () {
+        btnContinue.disabled = true;
+        btnContinue.textContent = "續寫中…";
+        await requestAiContinue();
+        btnContinue.disabled = false;
+        btnContinue.textContent = "請 AI 續寫";
+      });
+
+      initTypeSelect();
+      loadState();
+      renderWikiTabs();
+      renderCards();
+      renderChapters();
+      updateWordCount();
+      checkBrowserAI();
+    })();
+  </script>
+</body>
+</html>
